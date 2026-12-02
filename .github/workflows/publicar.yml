@@ -1,0 +1,49 @@
+name: Publicar no Instagram
+
+on:
+  schedule:
+    - cron: "0 15 * * *"   # 12h de Brasília: post do feed do dia
+    - cron: "0 21 * * *"   # 18h de Brasília: story do dia
+  workflow_dispatch:
+    inputs:
+      pasta:
+        description: "Publicar uma pasta agora (opcional). Escreva verificar para só testar o token."
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publicar o próximo post
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          MEDIA_BASE: ${{ vars.MEDIA_BASE }}
+        run: |
+          if [ "${{ github.event.inputs.pasta }}" = "verificar" ]; then
+            python scripts/publicar.py --verificar
+          elif [ -n "${{ github.event.inputs.pasta }}" ]; then
+            python scripts/publicar.py --pasta "${{ github.event.inputs.pasta }}"
+          elif [ "${{ github.event.schedule }}" = "0 21 * * *" ]; then
+            python scripts/publicar.py --so story
+          else
+            python scripts/publicar.py --so feed
+          fi
+      - name: Registrar o que foi publicado
+        run: |
+          git config user.name "robo-posts"
+          git config user.email "actions@users.noreply.github.com"
+          python scripts/gerar-pagina.py
+          git add publicados.json index.html 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "publicado: $(date +%F)" && git push)
