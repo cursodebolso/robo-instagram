@@ -18,8 +18,9 @@ for d in sorted(p for p in (R / "fila").iterdir() if (p / "post.json").exists())
         midia = '<div class="strip">' + "".join(f'<img src="{q(a)}" loading="lazy" alt="">' for a in post["arquivos"]) + "</div>"
     feito = pub.get(d.name)
     st = f'<a class="ok" href="{html.escape(feito["link"])}">publicado</a>' if feito else '<span class="wait">na fila</span>'
+    leg = f'<details><summary>Legenda</summary><pre>{html.escape(post["legenda"])}</pre></details>' if post.get("legenda") else ""
     cards.append(f'''<article><header><b>{DIAS[data.weekday()]}, {data:%d/%m}</b><span class="t">{post["tipo"]}</span>{st}</header>
-{midia}<details><summary>Legenda</summary><pre>{html.escape(post["legenda"])}</pre></details>
+{midia}{leg}
 <small>{d.name}</small></article>''')
 
 (R / "index.html").write_text(f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
